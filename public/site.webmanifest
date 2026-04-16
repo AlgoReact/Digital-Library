@@ -1,0 +1,21 @@
+{
+  "name": "Digital Librery",
+  "short_name": "Digital Librery",
+  "description": "A premium digital library for stories, shayari, notes, books, and thoughtful reading experiences.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/branding/digital-library-logo-light.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/branding/digital-library-logo-dark.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
