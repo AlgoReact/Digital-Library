@@ -24,13 +24,13 @@ const BrandLogo = ({
     >
       <img
         src={logoLight}
-        alt="Digital Librery"
+        alt="Digital Library"
         className={`block w-auto object-contain dark:hidden ${heightClass} ${imageClassName}`}
         draggable="false"
       />
       <img
         src={logoDark}
-        alt="Digital Librery"
+        alt="Digital Library"
         className={`hidden w-auto object-contain dark:block ${heightClass} ${imageClassName}`}
         draggable="false"
       />

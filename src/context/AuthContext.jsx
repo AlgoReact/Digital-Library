@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { supabase } from "../lib/supabase";
 
 const AuthContext = createContext(null);
@@ -192,7 +199,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchProfileRow = async (userId) => {
+  const fetchProfileRow = useCallback(async (userId) => {
     const { data, error } = await supabase
       .from("profiles")
       .select("*")
@@ -201,9 +208,9 @@ export const AuthProvider = ({ children }) => {
 
     if (error) throw error;
     return data;
-  };
+  }, []);
 
-  const insertProfileWithFallbackUsername = async (payload) => {
+  const insertProfileWithFallbackUsername = useCallback(async (payload) => {
     const usernameBase =
       payload.username ||
       normalizeUsername(payload.email?.split("@")?.[0]) ||
@@ -243,9 +250,9 @@ export const AuthProvider = ({ children }) => {
     }
 
     throw lastError || new Error("Profile create nahi ho paayi.");
-  };
+  }, []);
 
-  const ensureProfileRow = async (authUser) => {
+  const ensureProfileRow = useCallback(async (authUser) => {
     const existing = await fetchProfileRow(authUser.id);
 
     if (existing) {
@@ -278,9 +285,9 @@ export const AuthProvider = ({ children }) => {
 
     const payload = buildProfileSeed(authUser);
     return insertProfileWithFallbackUsername(payload);
-  };
+  }, [fetchProfileRow, insertProfileWithFallbackUsername]);
 
-  const syncAuthUser = async (authUser) => {
+  const syncAuthUser = useCallback(async (authUser) => {
     const ensured = await ensureProfileRow(authUser);
     const finalProfile = ensured || (await fetchProfileRow(authUser.id));
     const mappedUser = mapProfileToAppUser(authUser, finalProfile);
@@ -289,7 +296,7 @@ export const AuthProvider = ({ children }) => {
     setUser(mappedUser);
 
     return finalProfile;
-  };
+  }, [ensureProfileRow, fetchProfileRow]);
 
   useEffect(() => {
     let active = true;
@@ -358,9 +365,9 @@ export const AuthProvider = ({ children }) => {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [syncAuthUser]);
 
-  const beginEmailPasswordSignup = async ({
+  const beginEmailPasswordSignup = useCallback(async ({
     firstName = "",
     lastName = "",
     username = "",
@@ -382,9 +389,9 @@ export const AuthProvider = ({ children }) => {
 
     if (error) throw error;
     return data;
-  };
+  }, []);
 
-  const verifySignupOtp = async ({ email, token }) => {
+  const verifySignupOtp = useCallback(async ({ email, token }) => {
     const {
       data: { session: nextSession },
       error,
@@ -401,9 +408,9 @@ export const AuthProvider = ({ children }) => {
     }
 
     return nextSession;
-  };
+  }, [syncAuthUser]);
 
-  const resendSignupOtp = async ({ email }) => {
+  const resendSignupOtp = useCallback(async ({ email }) => {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email: normalizeEmail(email),
@@ -414,9 +421,9 @@ export const AuthProvider = ({ children }) => {
 
     if (error) throw error;
     return true;
-  };
+  }, []);
 
-  const sendLoginEmailOtp = async ({ email }) => {
+  const sendLoginEmailOtp = useCallback(async ({ email }) => {
     const { error } = await supabase.auth.signInWithOtp({
       email: normalizeEmail(email),
       options: {
@@ -427,9 +434,9 @@ export const AuthProvider = ({ children }) => {
 
     if (error) throw error;
     return true;
-  };
+  }, []);
 
-  const verifyLoginEmailOtp = async ({ email, token }) => {
+  const verifyLoginEmailOtp = useCallback(async ({ email, token }) => {
     const {
       data: { session: nextSession },
       error,
@@ -446,9 +453,9 @@ export const AuthProvider = ({ children }) => {
     }
 
     return nextSession;
-  };
+  }, [syncAuthUser]);
 
-  const loginWithPassword = async ({ email, password }) => {
+  const loginWithPassword = useCallback(async ({ email, password }) => {
     const { data, error } = await supabase.auth.signInWithPassword({
       email: normalizeEmail(email),
       password,
@@ -456,9 +463,9 @@ export const AuthProvider = ({ children }) => {
 
     if (error) throw error;
     return data;
-  };
+  }, []);
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = useCallback(async () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
@@ -468,9 +475,9 @@ export const AuthProvider = ({ children }) => {
 
     if (error) throw error;
     return true;
-  };
+  }, []);
 
-  const sendPasswordResetEmail = async (email) => {
+  const sendPasswordResetEmail = useCallback(async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(
       normalizeEmail(email),
       {
@@ -480,18 +487,18 @@ export const AuthProvider = ({ children }) => {
 
     if (error) throw error;
     return true;
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
 
     setUser(null);
     setProfile(null);
     setSession(null);
-  };
+  }, []);
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     const {
       data: { user: freshAuthUser },
       error,
@@ -501,9 +508,9 @@ export const AuthProvider = ({ children }) => {
     if (!freshAuthUser) return null;
 
     return syncAuthUser(freshAuthUser);
-  };
+  }, [syncAuthUser]);
 
-  const updateProfile = async (updates = {}) => {
+  const updateProfile = useCallback(async (updates = {}) => {
     if (!session?.user) {
       throw new Error("No authenticated user found.");
     }
@@ -576,7 +583,7 @@ export const AuthProvider = ({ children }) => {
 
     await syncAuthUser(nextAuthUser);
     return true;
-  };
+  }, [session?.user, syncAuthUser]);
 
   const value = useMemo(
     () => ({
@@ -602,7 +609,23 @@ export const AuthProvider = ({ children }) => {
       updateProfile,
       refreshProfile,
     }),
-    [session, profile, user, loading]
+    [
+      session,
+      profile,
+      user,
+      loading,
+      beginEmailPasswordSignup,
+      loginWithPassword,
+      verifySignupOtp,
+      resendSignupOtp,
+      sendLoginEmailOtp,
+      verifyLoginEmailOtp,
+      signInWithGoogle,
+      sendPasswordResetEmail,
+      logout,
+      updateProfile,
+      refreshProfile,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

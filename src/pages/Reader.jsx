@@ -267,7 +267,7 @@ const Reader = () => {
     setter(true);
     setTimeout(() => setter(false), 220);
   };
-    usePageTitle(post?.title || "Reader");
+  usePageTitle(post?.title || "Reader");
   useEffect(() => {
     const preferences = user?.preferences || {};
 
@@ -483,40 +483,40 @@ const Reader = () => {
     user,
   ]);
 
-useEffect(() => {
-  if (!post?.id || loadingPost) return;
-
-  const isPreview = String(post?.status || "").includes("preview");
-  if (isPreview) return;
-
-  if (progress >= 98) {
-    clearReadingProgress(post.id);
-    return;
-  }
-
-  if (progress < 5) return;
-
-  saveReadingProgress({
-    contentId: post.id,
-    percent: progress,
-    title: post.title || "",
-    authorName: post.author?.name || post.author?.username || "",
-    coverImageUrl: post.coverImageUrl || post.coverImage?.previewUrl || "",
-    route: `/reader/${post.id}`,
-  });
-}, [
-  post?.id,
-  post?.title,
-  post?.author?.name,
-  post?.author?.username,
-  post?.coverImageUrl,
-  post?.coverImage?.previewUrl,
-  post?.status,
-  progress,
-  loadingPost,
-]);
   useEffect(() => {
-    if (!post) return;
+    if (!post?.id || loadingPost) return;
+
+    const isPreview = String(post?.status || "").includes("preview");
+    if (isPreview) return;
+
+    if (progress >= 98) {
+      clearReadingProgress(post.id);
+      return;
+    }
+
+    if (progress < 5) return;
+
+    saveReadingProgress({
+      contentId: post.id,
+      percent: progress,
+      title: post.title || "",
+      authorName: post.author?.name || post.author?.username || "",
+      coverImageUrl: post.coverImageUrl || post.coverImage?.previewUrl || "",
+      route: `/reader/${post.id}`,
+    });
+  }, [
+    post?.id,
+    post?.title,
+    post?.author?.name,
+    post?.author?.username,
+    post?.coverImageUrl,
+    post?.coverImage?.previewUrl,
+    post?.status,
+    progress,
+    loadingPost,
+  ]);
+  useEffect(() => {
+    if (!post?.id) return;
 
     const handleScroll = () => {
       const scrollTop = window.scrollY;
@@ -543,7 +543,7 @@ useEffect(() => {
   }, [post?.id]);
 
   useEffect(() => {
-    if (!post) return;
+    if (!post?.id) return;
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
@@ -558,7 +558,7 @@ useEffect(() => {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [post]);
+  }, [post?.id]);
 
   useEffect(() => {
     const originalBodyOverflow = document.body.style.overflow;
@@ -588,7 +588,7 @@ useEffect(() => {
     return () => clearTimeout(timer);
   }, [actionMessage]);
 
-  const previewFiles = post?.files || [];
+  const previewFiles = useMemo(() => post?.files || [], [post?.files]);
   const previewImages = useMemo(() => previewFiles.filter(isImageFile), [previewFiles]);
   const previewPdfs = useMemo(() => previewFiles.filter(isPdfFile), [previewFiles]);
   const previewOtherFiles = useMemo(
@@ -914,6 +914,7 @@ useEffect(() => {
 
     return (
       <PdfDocumentViewer
+        key={`${post.id}-${activePdf.id}-${activePdf.previewUrl || ""}`}
         documentId={`${post.id}-${activePdf.id}`}
         fileUrl={activePdf.previewUrl}
         fileName={activePdf.name}

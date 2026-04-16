@@ -71,7 +71,7 @@ const Saved = () => {
     return () => {
       active = false;
     };
-  }, [authLoading, user?.id]);
+  }, [authLoading, user]);
 
   useEffect(() => {
     if (!message) return;

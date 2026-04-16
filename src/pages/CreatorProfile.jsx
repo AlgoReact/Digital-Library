@@ -351,12 +351,6 @@ const CreatorProfile = () => {
   }, [items, activeCategory]);
 
   const featuredItem = filteredItems[0] || items[0] || null;
-  const otherItems = useMemo(() => {
-    const source = activeCategory === "All" ? items : filteredItems;
-    if (!source.length) return [];
-    return source.slice(featuredItem ? 1 : 0);
-  }, [items, filteredItems, activeCategory, featuredItem]);
-
   const handleToggleFollow = async () => {
     if (!creator?.id) return;
 

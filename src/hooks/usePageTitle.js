@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 
-const BRAND_NAME = "Readin";
+const BRAND_NAME = "Digital Library";
 
 export const buildPageTitle = (title = "") => {
   const clean = String(title || "").trim();
-  return clean ? `${clean} — ${BRAND_NAME}` : `${BRAND_NAME} — Premium Digital Library`;
+  return clean
+    ? `${clean} — ${BRAND_NAME}`
+    : `${BRAND_NAME} — Premium Digital Library`;
 };
 
 const usePageTitle = (title) => {

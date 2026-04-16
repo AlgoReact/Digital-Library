@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import CustomSelect from "../components/common/CustomSelect";
@@ -261,8 +261,39 @@ const Upload = () => {
     filesInfo,
     coverImageInfo,
   });
+  const defaultCategory = user?.creatorSettings?.defaultCategory || "Stories";
+  const defaultLanguage = user?.creatorSettings?.defaultLanguage || "English";
+  const defaultCommentsEnabled = user?.creatorSettings?.allowComments ?? true;
 
-  const showMessage = (text, duration = 2200) => {
+  const revokeObjectUrlIfNeeded = useCallback((value = "") => {
+    if (!String(value || "").startsWith("blob:")) {
+      return;
+    }
+
+    try {
+      URL.revokeObjectURL(value);
+    } catch {
+      // ignore revoke errors
+    }
+  }, []);
+
+  const revokeFilePreviewList = useCallback(
+    (inputFiles = []) => {
+      inputFiles.forEach((file) => {
+        revokeObjectUrlIfNeeded(file?.previewUrl || "");
+      });
+    },
+    [revokeObjectUrlIfNeeded]
+  );
+
+  const revokeCoverPreview = useCallback(
+    (cover) => {
+      revokeObjectUrlIfNeeded(cover?.previewUrl || "");
+    },
+    [revokeObjectUrlIfNeeded]
+  );
+
+  const showMessage = useCallback((text, duration = 2200) => {
     setMessage(text);
 
     if (messageTimerRef.current) {
@@ -272,9 +303,9 @@ const Upload = () => {
     messageTimerRef.current = setTimeout(() => {
       setMessage("");
     }, duration);
-  };
+  }, []);
 
-  const pauseAutosaveBriefly = () => {
+  const pauseAutosaveBriefly = useCallback(() => {
     suppressAutosaveRef.current = true;
 
     if (autosavePauseTimerRef.current) {
@@ -284,13 +315,13 @@ const Upload = () => {
     autosavePauseTimerRef.current = setTimeout(() => {
       suppressAutosaveRef.current = false;
     }, 0);
-  };
+  }, []);
 
-  const clearEditQueryParam = () => {
+  const clearEditQueryParam = useCallback(() => {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete("edit");
     setSearchParams(nextParams, { replace: true });
-  };
+  }, [searchParams, setSearchParams]);
 
   const buildBackupFiles = (inputFiles) =>
     inputFiles.map((file) => ({
@@ -319,7 +350,7 @@ const Upload = () => {
     };
   };
 
-  const buildBackupPayload = () => ({
+  const buildBackupPayload = useCallback(() => ({
     ownerId: user?.id || "",
     currentDraftId,
     mode,
@@ -329,15 +360,24 @@ const Upload = () => {
     lastSavedAt,
     filesInfo: buildBackupFiles(filesInfo),
     coverImageInfo: buildBackupCover(coverImageInfo),
-  });
+  }), [
+    user?.id,
+    currentDraftId,
+    mode,
+    contentType,
+    uploadType,
+    form,
+    lastSavedAt,
+    filesInfo,
+    coverImageInfo,
+  ]);
 
-  const getEditorFormFromItem = (item) => ({
+  const getEditorFormFromItem = useCallback((item) => ({
     title: item.title || "",
     subtitle: item.subtitle || "",
     snippet: item.snippet || "",
     content: item.content || "",
-    language:
-      item.language || user?.creatorSettings?.defaultLanguage || "English",
+    language: item.language || defaultLanguage,
     mood: item.mood || "Reflective",
     tags: item.rawTags || (item.tags || []).join(", "),
     series: item.series || "",
@@ -345,9 +385,9 @@ const Upload = () => {
     visibility: item.visibility || "Public",
     commentsEnabled: item.commentsEnabled ?? true,
     ownershipConfirmed: item.ownershipConfirmed ?? false,
-  });
+  }), [defaultLanguage]);
 
-  const loadItemIntoEditor = (
+  const loadItemIntoEditor = useCallback((
     item,
     {
       keepDraftConnection = false,
@@ -356,22 +396,24 @@ const Upload = () => {
     } = {}
   ) => {
     pauseAutosaveBriefly();
+    revokeFilePreviewList(latestStateRef.current.filesInfo);
+    revokeCoverPreview(latestStateRef.current.coverImageInfo);
 
     setMode(item.mode || "write");
     setContentType(item.contentType || "Stories");
     setUploadType(item.uploadType || "Notes Images");
     setFilesInfo(item.mode === "upload" ? item.files || [] : []);
-   setCoverImageInfo(
-  item.coverImage
-    ? {
-        ...item.coverImage,
-        source:
-          item.coverImage?.source === "auto-signature-cover"
-            ? "auto-signature-cover"
-            : "remote-manual",
-      }
-    : null
-);
+    setCoverImageInfo(
+      item.coverImage
+        ? {
+            ...item.coverImage,
+            source:
+              item.coverImage?.source === "auto-signature-cover"
+                ? "auto-signature-cover"
+                : "remote-manual",
+          }
+        : null
+    );
     setForm(getEditorFormFromItem(item));
     setCurrentDraftId(keepDraftConnection ? item.id : null);
     setLastSavedAt(item.updatedAt || item.createdAt || "");
@@ -385,7 +427,13 @@ const Upload = () => {
     if (scrollToTop) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  };
+  }, [
+    getEditorFormFromItem,
+    pauseAutosaveBriefly,
+    revokeFilePreviewList,
+    revokeCoverPreview,
+    showMessage,
+  ]);
 
   const hasMeaningfulDraftContent = useMemo(() => {
     if (mode === "write") {
@@ -417,33 +465,33 @@ const Upload = () => {
     !!coverImageInfo &&
     !coverImageInfo.file &&
     !coverImageInfo.persistedPath;
-    const autoCoverKey = useMemo(() => {
-  return JSON.stringify({
+  const autoCoverKey = useMemo(() => {
+    return JSON.stringify({
+      mode,
+      contentType,
+      uploadType,
+      title: form.title || "",
+      subtitle: form.subtitle || "",
+      language: form.language || "",
+      series: form.series || "",
+      chapter: form.chapter || "",
+      username: user?.username || "",
+      name: user?.name || "",
+      draftId: currentDraftId || "",
+    });
+  }, [
     mode,
     contentType,
     uploadType,
-    title: form.title || "",
-    subtitle: form.subtitle || "",
-    language: form.language || "",
-    series: form.series || "",
-    chapter: form.chapter || "",
-    username: user?.username || "",
-    name: user?.name || "",
-    draftId: currentDraftId || "",
-  });
-}, [
-  mode,
-  contentType,
-  uploadType,
-  form.title,
-  form.subtitle,
-  form.language,
-  form.series,
-  form.chapter,
-  user?.username,
-  user?.name,
-  currentDraftId,
-]);
+    form.title,
+    form.subtitle,
+    form.language,
+    form.series,
+    form.chapter,
+    user?.username,
+    user?.name,
+    currentDraftId,
+  ]);
 
   useEffect(() => {
     latestStateRef.current = {
@@ -455,86 +503,86 @@ const Upload = () => {
       coverImageInfo,
     };
   }, [mode, contentType, uploadType, form, filesInfo, coverImageInfo]);
+
   useEffect(() => {
-  const hasManualCover =
-    coverImageInfo?.source === "local-manual" ||
-    coverImageInfo?.source === "remote-manual";
+    const hasManualCover =
+      coverImageInfo?.source === "local-manual" ||
+      coverImageInfo?.source === "remote-manual";
 
-  const hasPersistedNonAutoCover =
-    !!coverImageInfo?.persistedPath &&
-    coverImageInfo?.source !== "auto-signature-cover";
+    const hasPersistedNonAutoCover =
+      !!coverImageInfo?.persistedPath &&
+      coverImageInfo?.source !== "auto-signature-cover";
 
-  if (hasManualCover || hasPersistedNonAutoCover) {
-    return;
-  }
+    if (hasManualCover || hasPersistedNonAutoCover) {
+      return;
+    }
 
-  const generatedCover = generateSignatureCoverImageInfo({
+    const generatedCover = generateSignatureCoverImageInfo({
+      mode,
+      contentType,
+      uploadType,
+      title: form.title || "",
+      subtitle: form.subtitle || "",
+      language: form.language || "English",
+      authorName: user?.name || "",
+      username: user?.username || "",
+      series: form.series || "",
+      chapter: form.chapter || "",
+      seed: autoCoverKey,
+    });
+
+    setCoverImageInfo((prev) => {
+      const alreadySameAutoCover =
+        prev?.source === "auto-signature-cover" &&
+        prev?.generatedFromKey === autoCoverKey;
+
+      if (alreadySameAutoCover) {
+        revokeCoverPreview(generatedCover);
+        return prev;
+      }
+
+      revokeCoverPreview(prev);
+
+      return {
+        ...generatedCover,
+        generatedFromKey: autoCoverKey,
+      };
+    });
+  }, [
     mode,
     contentType,
     uploadType,
-    title: form.title || "",
-    subtitle: form.subtitle || "",
-    language: form.language || "English",
-    authorName: user?.name || "",
-    username: user?.username || "",
-    series: form.series || "",
-    chapter: form.chapter || "",
-    seed: autoCoverKey,
-  });
-
-  setCoverImageInfo((prev) => {
-    const alreadySameAutoCover =
-      prev?.source === "auto-signature-cover" &&
-      prev?.generatedFromKey === autoCoverKey;
-
-    if (alreadySameAutoCover) {
-      return prev;
-    }
-
-    if (
-      prev?.source === "auto-signature-cover" &&
-      prev?.previewUrl &&
-      String(prev.previewUrl).startsWith("blob:")
-    ) {
-      try {
-        URL.revokeObjectURL(prev.previewUrl);
-      } catch {
-        // ignore revoke errors
-      }
-    }
-
-    return {
-      ...generatedCover,
-      generatedFromKey: autoCoverKey,
-    };
-  });
-}, [
-  mode,
-  contentType,
-  uploadType,
-  form.title,
-  form.subtitle,
-  form.language,
-  form.series,
-  form.chapter,
-  user?.name,
-  user?.username,
-  autoCoverKey,
-  coverImageInfo?.source,
-  coverImageInfo?.persistedPath,
-  coverImageInfo?.generatedFromKey,
-]);
+    form.title,
+    form.subtitle,
+    form.language,
+    form.series,
+    form.chapter,
+    user?.name,
+    user?.username,
+    autoCoverKey,
+    coverImageInfo?.source,
+    coverImageInfo?.persistedPath,
+    coverImageInfo?.generatedFromKey,
+    revokeCoverPreview,
+  ]);
 
   useEffect(() => {
     if (authLoading) return;
 
     pauseAutosaveBriefly();
 
-    const nextForm = getInitialForm(user);
+    const nextForm = getInitialForm({
+      creatorSettings: {
+        defaultLanguage,
+        allowComments: defaultCommentsEnabled,
+      },
+    });
     setForm(nextForm);
     setMode("write");
-    setContentType(user?.creatorSettings?.defaultCategory || "Stories");
+    setContentType(defaultCategory);
     setUploadType("Notes Images");
+    revokeFilePreviewList(latestStateRef.current.filesInfo);
+    revokeCoverPreview(latestStateRef.current.coverImageInfo);
     setFilesInfo([]);
     setCoverImageInfo(null);
     setCurrentDraftId(null);
@@ -579,7 +627,23 @@ const Upload = () => {
         clearTimeout(autosavePauseTimerRef.current);
       }
     };
-  }, [authLoading, user?.id]);
+  }, [
+    authLoading,
+    user?.id,
+    defaultCategory,
+    defaultLanguage,
+    defaultCommentsEnabled,
+    pauseAutosaveBriefly,
+    revokeFilePreviewList,
+    revokeCoverPreview,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      revokeFilePreviewList(latestStateRef.current.filesInfo);
+      revokeCoverPreview(latestStateRef.current.coverImageInfo);
+    };
+  }, [revokeFilePreviewList, revokeCoverPreview]);
 
   useEffect(() => {
     if (!hasHydrated || !user?.id) return;
@@ -588,18 +652,7 @@ const Upload = () => {
       getDraftStorageKey(user.id),
       JSON.stringify(buildBackupPayload())
     );
-  }, [
-    hasHydrated,
-    user?.id,
-    currentDraftId,
-    mode,
-    contentType,
-    uploadType,
-    form,
-    filesInfo,
-    coverImageInfo,
-    lastSavedAt,
-  ]);
+  }, [hasHydrated, user?.id, buildBackupPayload]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -636,7 +689,7 @@ const Upload = () => {
     return () => {
       active = false;
     };
-  }, [authLoading, user?.id]);
+  }, [authLoading, user, showMessage]);
 
   useEffect(() => {
     if (!hasHydrated || authLoading || !user?.id || !editId) return;
@@ -689,7 +742,15 @@ const Upload = () => {
     return () => {
       active = false;
     };
-  }, [hasHydrated, authLoading, user?.id, editId]);
+  }, [
+    hasHydrated,
+    authLoading,
+    user,
+    editId,
+    clearEditQueryParam,
+    loadItemIntoEditor,
+    showMessage,
+  ]);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -710,7 +771,7 @@ const Upload = () => {
     };
   }, [hasHydrated, isDirty, saveStatus]);
 
-  const getCurrentEditorSnapshot = () => {
+  const getCurrentEditorSnapshot = useCallback(() => {
     const current = latestStateRef.current;
 
     return JSON.stringify({
@@ -748,9 +809,9 @@ const Upload = () => {
           }
         : null,
     });
-  };
+  }, []);
 
-  const performSaveDraft = async ({ showSuccessToast = false } = {}) => {
+  const performSaveDraft = useCallback(async ({ showSuccessToast = false } = {}) => {
     if (authLoading || !user?.id) {
       showMessage("Session load ho rahi hai, ek baar phir try karo.");
       return null;
@@ -801,6 +862,8 @@ const Upload = () => {
 
       pauseAutosaveBriefly();
 
+      revokeFilePreviewList(latestStateRef.current.filesInfo);
+      revokeCoverPreview(latestStateRef.current.coverImageInfo);
       setCurrentDraftId(savedItem.id);
       setLastSavedAt(savedItem.updatedAt || new Date().toISOString());
       setSaveStatus("saved");
@@ -838,7 +901,19 @@ const Upload = () => {
     } finally {
       saveInFlightRef.current = false;
     }
-  };
+  }, [
+    authLoading,
+    user,
+    hasMeaningfulDraftContent,
+    hasDetachedDraftFiles,
+    hasDetachedCoverImage,
+    currentDraftId,
+    getCurrentEditorSnapshot,
+    pauseAutosaveBriefly,
+    revokeFilePreviewList,
+    revokeCoverPreview,
+    showMessage,
+  ]);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -870,6 +945,7 @@ const Upload = () => {
     form,
     filesInfo,
     coverImageInfo,
+    performSaveDraft,
   ]);
 
   const updateField = (key, value) => {
@@ -914,7 +990,15 @@ const Upload = () => {
 
       pauseAutosaveBriefly();
 
-      const nextForm = getInitialForm(user);
+      const nextForm = getInitialForm({
+        creatorSettings: {
+          defaultLanguage,
+          allowComments: defaultCommentsEnabled,
+        },
+      });
+
+      revokeFilePreviewList(latestStateRef.current.filesInfo);
+      revokeCoverPreview(latestStateRef.current.coverImageInfo);
 
       setForm(nextForm);
       setFilesInfo([]);
@@ -976,7 +1060,10 @@ const Upload = () => {
       };
     });
 
-    setFilesInfo(nextFiles);
+    setFilesInfo((prev) => {
+      revokeFilePreviewList(prev);
+      return nextFiles;
+    });
     setIsDirty(true);
 
     if (nextFiles.length > 0) {
@@ -999,45 +1086,42 @@ const Upload = () => {
       return;
     }
 
-   setCoverImageInfo({
-  name: file.name,
-  type: file.type || "image",
-  file,
-  previewUrl: createPreviewUrl(file),
-  persistedPath: "",
-  source: "local-manual",
-  isValid: true,
-  generatedFromKey: null,
-});
+    setCoverImageInfo((prev) => {
+      revokeCoverPreview(prev);
+
+      return {
+        name: file.name,
+        type: file.type || "image",
+        file,
+        previewUrl: createPreviewUrl(file),
+        persistedPath: "",
+        source: "local-manual",
+        isValid: true,
+        generatedFromKey: null,
+      };
+    });
 
     setIsDirty(true);
     showMessage("Cover image added.");
     event.target.value = "";
   };
 
- const handleRemoveCoverImage = () => {
-  setCoverImageInfo((prev) => {
-    if (
-      prev?.source === "auto-signature-cover" &&
-      prev?.previewUrl &&
-      String(prev.previewUrl).startsWith("blob:")
-    ) {
-      try {
-        URL.revokeObjectURL(prev.previewUrl);
-      } catch {
-        // ignore revoke errors
-      }
-    }
+  const handleRemoveCoverImage = () => {
+    setCoverImageInfo((prev) => {
+      revokeCoverPreview(prev);
+      return null;
+    });
 
-    return null;
-  });
-
-  setIsDirty(true);
-  showMessage("Cover image removed.");
-};
+    setIsDirty(true);
+    showMessage("Cover image removed.");
+  };
 
   const handleRemoveFile = (fileId) => {
-    setFilesInfo((prev) => prev.filter((file) => file.id !== fileId));
+    setFilesInfo((prev) => {
+      const fileToRemove = prev.find((file) => file.id === fileId);
+      revokeObjectUrlIfNeeded(fileToRemove?.previewUrl || "");
+      return prev.filter((file) => file.id !== fileId);
+    });
     setIsDirty(true);
     showMessage("File removed.");
   };

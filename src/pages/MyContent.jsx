@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import usePageTitle from "../hooks/usePageTitle";
@@ -232,7 +232,7 @@ const MyContent = () => {
   const [duplicateBusyId, setDuplicateBusyId] = useState("");
   const [deleteBusyId, setDeleteBusyId] = useState("");
 
-  const loadLibrary = async ({ silent = false } = {}) => {
+  const loadLibrary = useCallback(async ({ silent = false } = {}) => {
     if (!user?.id) return;
 
     if (silent) {
@@ -251,12 +251,12 @@ const MyContent = () => {
       setLoadingItems(false);
       setRefreshing(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     if (!user?.id) return;
     void loadLibrary();
-  }, [user?.id]);
+  }, [user?.id, loadLibrary]);
 
   useEffect(() => {
     if (!message) return;
@@ -340,9 +340,9 @@ const MyContent = () => {
     });
   };
 
- const handleContinueEditing = (item) => {
-  navigate(`/upload?edit=${item.id}`);
-};
+  const handleContinueEditing = (item) => {
+    navigate(`/upload?edit=${item.id}`);
+  };
 
   const handleDuplicate = async (item) => {
     if (!user?.id || duplicateBusyId) return;

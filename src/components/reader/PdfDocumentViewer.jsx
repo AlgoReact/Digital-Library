@@ -11,6 +11,41 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
 
 const getPdfStateKey = (documentId) => `pdf-viewer-state-${documentId}`;
 
+const getStoredPdfViewerState = (documentId) => {
+  if (!documentId) {
+    return {
+      pageNumber: 1,
+      scale: 1.15,
+      fitMode: "width",
+    };
+  }
+
+  try {
+    const raw = localStorage.getItem(getPdfStateKey(documentId));
+    if (!raw) {
+      return {
+        pageNumber: 1,
+        scale: 1.15,
+        fitMode: "width",
+      };
+    }
+
+    const parsed = JSON.parse(raw);
+
+    return {
+      pageNumber: parsed?.pageNumber || 1,
+      scale: parsed?.scale || 1.15,
+      fitMode: parsed?.fitMode || "width",
+    };
+  } catch {
+    return {
+      pageNumber: 1,
+      scale: 1.15,
+      fitMode: "width",
+    };
+  }
+};
+
 const clampPage = (page, numPages) => {
   if (!numPages) return 1;
   if (page < 1) return 1;
@@ -29,30 +64,18 @@ const PdfDocumentViewer = ({
   saveBusy = false,
 }) => {
   const containerRef = useRef(null);
+  const initialViewerState = useMemo(
+    () => getStoredPdfViewerState(documentId),
+    [documentId]
+  );
 
   const [numPages, setNumPages] = useState(0);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [scale, setScale] = useState(1.15);
-  const [fitMode, setFitMode] = useState("width");
+  const [pageNumber, setPageNumber] = useState(() => initialViewerState.pageNumber);
+  const [scale, setScale] = useState(() => initialViewerState.scale);
+  const [fitMode, setFitMode] = useState(() => initialViewerState.fitMode);
   const [containerWidth, setContainerWidth] = useState(900);
   const [loadError, setLoadError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    if (!documentId) return;
-
-    try {
-      const raw = localStorage.getItem(getPdfStateKey(documentId));
-      if (!raw) return;
-
-      const parsed = JSON.parse(raw);
-      if (parsed?.pageNumber) setPageNumber(parsed.pageNumber);
-      if (parsed?.scale) setScale(parsed.scale);
-      if (parsed?.fitMode) setFitMode(parsed.fitMode);
-    } catch {
-      // ignore malformed storage
-    }
-  }, [documentId]);
 
   useEffect(() => {
     if (!documentId) return;

@@ -1,6 +1,6 @@
 {
-  "name": "Digital Librery",
-  "short_name": "Digital Librery",
+  "name": "Digital Library",
+  "short_name": "Digital Library",
   "description": "A premium digital library for stories, shayari, notes, books, and thoughtful reading experiences.",
   "start_url": "/",
   "display": "standalone",

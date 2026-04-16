@@ -195,7 +195,7 @@ const Navbar = ({ searchQuery, onSearchChange, darkMode, onToggleDarkMode }) => 
         >
           <img
             src={brandLogo}
-            alt="Digital Librery"
+            alt="Digital Library"
             className="h-11 w-auto object-contain sm:h-12"
             draggable="false"
           />

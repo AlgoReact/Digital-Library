@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import CompactFeedCard from "../components/content/CompactFeedCard";
 import { useAuth } from "../context/AuthContext";
@@ -421,7 +421,7 @@ const Home = ({
     return () => {
       active = false;
     };
-  }, [authLoading, user?.id]);
+  }, [authLoading, user]);
 
   useEffect(() => {
     if (!message) return;
@@ -433,7 +433,7 @@ const Home = ({
     return () => clearTimeout(timer);
   }, [message]);
 
-  const applyFiltersAndSort = (items = []) => {
+  const applyFiltersAndSort = useCallback((items = []) => {
     const query = String(searchQuery || "").toLowerCase().trim();
 
     let nextItems = [...items];
@@ -487,16 +487,16 @@ const Home = ({
     }
 
     return nextItems;
-  };
+  }, [searchQuery, selectedCategory, selectedLanguage, sortBy]);
 
   const filteredTrendingItems = useMemo(
     () => applyFiltersAndSort(trendingItems),
-    [trendingItems, searchQuery, selectedCategory, selectedLanguage, sortBy]
+    [trendingItems, applyFiltersAndSort]
   );
 
   const filteredFollowingItems = useMemo(
     () => applyFiltersAndSort(followingItems),
-    [followingItems, searchQuery, selectedCategory, selectedLanguage, sortBy]
+    [followingItems, applyFiltersAndSort]
   );
 
   const languageFilteredTrending = useMemo(() => {

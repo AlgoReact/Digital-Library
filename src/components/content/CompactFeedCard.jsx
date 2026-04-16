@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const isImageFile = (file) => {
@@ -163,7 +163,7 @@ const CompactFeedCard = ({
 
   const [likePulse, setLikePulse] = useState(false);
   const [followPulse, setFollowPulse] = useState(false);
-  const [imageIndex, setImageIndex] = useState(0);
+  const [imageFallbackIndexes, setImageFallbackIndexes] = useState({});
 
   const imageAsset = item.files?.find(isImageFile) || null;
   const pdfAsset = item.files?.find(isPdfFile) || null;
@@ -189,11 +189,32 @@ const CompactFeedCard = ({
     return [...new Set(rawCandidates)];
   }, [item.coverImageUrl, item.coverImage?.previewUrl, imageAsset?.previewUrl, generatedFallbackCover]);
 
-  useEffect(() => {
-    setImageIndex(0);
-  }, [item.id, item.coverImageUrl, item.coverImage?.previewUrl, imageAsset?.previewUrl, generatedFallbackCover]);
+  const imageSetKey = useMemo(
+    () =>
+      [
+        item.id,
+        item.coverImageUrl,
+        item.coverImage?.previewUrl,
+        imageAsset?.previewUrl,
+        generatedFallbackCover,
+      ]
+        .filter(Boolean)
+        .join("::"),
+    [
+      item.id,
+      item.coverImageUrl,
+      item.coverImage?.previewUrl,
+      imageAsset?.previewUrl,
+      generatedFallbackCover,
+    ]
+  );
 
-  const activeImageUrl = imageCandidates[imageIndex] || generatedFallbackCover;
+  const lastImageIndex = imageCandidates.length - 1;
+  const activeImageIndex = Math.min(
+    imageFallbackIndexes[imageSetKey] || 0,
+    Math.max(lastImageIndex, 0)
+  );
+  const activeImageUrl = imageCandidates[activeImageIndex] || generatedFallbackCover;
   const likesCount = item.social?.likesCount || 0;
   const isLiked = !!item.social?.isLiked;
 
@@ -213,12 +234,18 @@ const CompactFeedCard = ({
   const handleImageError = (event) => {
     event.currentTarget.onerror = null;
 
-    setImageIndex((prev) => {
-      const nextIndex = prev + 1;
-      if (nextIndex < imageCandidates.length) {
-        return nextIndex;
+    setImageFallbackIndexes((prev) => {
+      const currentIndex = prev[imageSetKey] || 0;
+      const nextIndex = currentIndex + 1;
+
+      if (nextIndex > lastImageIndex) {
+        return prev;
       }
-      return prev;
+
+      return {
+        ...prev,
+        [imageSetKey]: nextIndex,
+      };
     });
   };
 

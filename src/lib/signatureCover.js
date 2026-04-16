@@ -152,7 +152,7 @@ const pickTheme = (contentType, seed) => {
 const truncate = (value = "", max = 44) => {
   const clean = String(value).replace(/\s+/g, " ").trim();
   if (!clean) return "";
-  return clean.length > max ? `${clean.slice(0, max).trim()}…` : clean;
+  return clean.length > max ? `${clean.slice(0, max).trim()}â€¦` : clean;
 };
 
 const buildSubtitle = ({
@@ -165,8 +165,8 @@ const buildSubtitle = ({
 }) => {
   const preferred =
     truncate(subtitle, 72) ||
-    [series, chapter].filter(Boolean).join(" • ") ||
-    [language, authorName || username].filter(Boolean).join(" • ") ||
+    [series, chapter].filter(Boolean).join(" â€¢ ") ||
+    [language, authorName || username].filter(Boolean).join(" â€¢ ") ||
     "Premium reading edition";
 
   return preferred;
@@ -233,8 +233,8 @@ export const createSignatureCoverSvg = ({
   );
   const safeKind = escapeXml(kindLabel);
   const safeLanguage = escapeXml(language || "English");
-  const safeAuthor = escapeXml(authorName || (username ? `@${username}` : "Readin Creator"));
-  const safeSeries = escapeXml(truncate([series, chapter].filter(Boolean).join(" • "), 44));
+  const safeAuthor = escapeXml(authorName || (username ? `@${username}` : "Digital Library Creator"));
+  const safeSeries = escapeXml(truncate([series, chapter].filter(Boolean).join(" â€¢ "), 44));
   const editionLabel = mode === "write" ? "Original Edition" : "Digital Document";
 
   return `
@@ -278,7 +278,7 @@ export const createSignatureCoverSvg = ({
 
     <rect x="150" y="1118" width="700" height="1.5" fill="rgba(255,255,255,0.16)"/>
     <text x="150" y="1180" fill="${theme.text}" font-family="Inter, Arial, sans-serif" font-size="26" font-weight="700">${safeAuthor}</text>
-    <text x="150" y="1228" fill="${theme.soft}" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="500">Generated signature cover • Readin</text>
+    <text x="150" y="1228" fill="${theme.soft}" font-family="Inter, Arial, sans-serif" font-size="21" font-weight="500">Generated signature cover • Digital Library</text>
 
     <rect x="150" y="934" width="182" height="182" rx="34" fill="rgba(255,255,255,0.10)" stroke="rgba(255,255,255,0.14)"/>
     <text x="241" y="1024" text-anchor="middle" fill="${theme.text}" font-family="Inter, Arial, sans-serif" font-size="72" font-weight="800">
@@ -325,14 +325,14 @@ export const generateSignatureCoverImageInfo = ({
     seed,
   });
 
-  const safeBaseName = String(title || contentType || uploadType || "readin-cover")
+  const safeBaseName = String(title || contentType || uploadType || "digital-library-cover")
     .toLowerCase()
     .replace(/[^a-z0-9-_]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 48);
 
-  const file = svgToFile(svg, `${safeBaseName || "readin-cover"}.svg`);
+  const file = svgToFile(svg, `${safeBaseName || "digital-library-cover"}.svg`);
 
   return {
     name: file.name,

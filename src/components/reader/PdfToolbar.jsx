@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const ToolbarButton = ({ children, onClick, disabled = false, active = false }) => {
   return (
@@ -34,16 +34,20 @@ const PdfToolbar = ({
   onToggleSaved,
   saveBusy = false,
 }) => {
-  const [pageInput, setPageInput] = useState(String(pageNumber || 1));
-
-  useEffect(() => {
-    setPageInput(String(pageNumber || 1));
-  }, [pageNumber]);
+  const [draftPageInput, setDraftPageInput] = useState(null);
+  const pageInput = draftPageInput ?? String(pageNumber || 1);
 
   const handlePageSubmit = () => {
-    const parsed = Number(pageInput);
+    const nextValue = draftPageInput ?? String(pageNumber || 1);
+    const parsed = Number(nextValue);
+
+    setDraftPageInput(null);
+
+    if (nextValue === "") {
+      return;
+    }
+
     if (!Number.isFinite(parsed)) {
-      setPageInput(String(pageNumber || 1));
       return;
     }
 
@@ -64,7 +68,8 @@ const PdfToolbar = ({
               min={1}
               max={numPages || 1}
               value={pageInput}
-              onChange={(e) => setPageInput(e.target.value)}
+              onFocus={() => setDraftPageInput(String(pageNumber || 1))}
+              onChange={(e) => setDraftPageInput(e.target.value)}
               onBlur={handlePageSubmit}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {

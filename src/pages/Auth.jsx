@@ -13,7 +13,7 @@ const SHOWCASE_SLIDES = [
     accent: "from-indigo-700 via-violet-700 to-fuchsia-600",
     badge: "Narrative Edition",
     previewTitle: "The Silent Monsoon",
-    previewMeta: "Story • English • Signature Edition",
+    previewMeta: "Story â€¢ English â€¢ Signature Edition",
     previewTone: "bg-white/10",
     panelGlow: "from-indigo-500/28 via-violet-500/22 to-fuchsia-500/24",
     cardType: "story",
@@ -27,7 +27,7 @@ const SHOWCASE_SLIDES = [
     accent: "from-slate-800 via-amber-700 to-orange-600",
     badge: "Collector Edition",
     previewTitle: "Letters from Winter",
-    previewMeta: "Book • English • Premium Hardcover Style",
+    previewMeta: "Book â€¢ English â€¢ Premium Hardcover Style",
     previewTone: "bg-white/10",
     panelGlow: "from-amber-500/28 via-orange-500/22 to-yellow-500/24",
     cardType: "book",
@@ -40,8 +40,8 @@ const SHOWCASE_SLIDES = [
       "Structured, useful, and sharp note publishing designed for study material, summaries, and document-first content.",
     accent: "from-cyan-700 via-sky-700 to-indigo-700",
     badge: "Study Edition",
-    previewTitle: "Operating Systems — Unit Notes",
-    previewMeta: "Notes • Study Edition • Clean Layout",
+    previewTitle: "Operating Systems â€” Unit Notes",
+    previewMeta: "Notes â€¢ Study Edition â€¢ Clean Layout",
     previewTone: "bg-white/10",
     panelGlow: "from-cyan-500/28 via-sky-500/22 to-indigo-500/24",
     cardType: "notes",
@@ -55,7 +55,7 @@ const SHOWCASE_SLIDES = [
     accent: "from-pink-700 via-fuchsia-700 to-violet-700",
     badge: "Poetic Edition",
     previewTitle: "Raat ke Baad Bhi",
-    previewMeta: "Shayari • Hindi • Premium Mood Cover",
+    previewMeta: "Shayari â€¢ Hindi â€¢ Premium Mood Cover",
     previewTone: "bg-white/10",
     panelGlow: "from-pink-500/28 via-fuchsia-500/22 to-violet-500/24",
     cardType: "shayari",
@@ -69,7 +69,7 @@ const SHOWCASE_SLIDES = [
     accent: "from-slate-700 via-indigo-800 to-violet-800",
     badge: "Reflection Edition",
     previewTitle: "The Weight of Quiet",
-    previewMeta: "Thoughts • English • Reflection Edition",
+    previewMeta: "Thoughts â€¢ English â€¢ Reflection Edition",
     previewTone: "bg-white/10",
     panelGlow: "from-slate-500/24 via-indigo-500/18 to-violet-500/20",
     cardType: "thoughts",
@@ -308,7 +308,7 @@ const BookTemplate = ({ slide }) => (
           </p>
           <div className="mt-20 h-[1px] w-full bg-white/16" />
           <p className="mt-5 text-sm font-semibold text-white">
-            Digital Librery Books
+            Digital Library Books
           </p>
         </div>
       </div>
@@ -369,7 +369,7 @@ const ShayariTemplate = ({ slide }) => (
 
       <div className="mt-10 flex justify-center">
         <div className="rounded-full bg-white/10 px-4 py-2 text-xs font-medium text-white/80 backdrop-blur-xl">
-          Digital Librery Shayari Edition
+          Digital Library Shayari Edition
         </div>
       </div>
     </div>
@@ -434,7 +434,7 @@ const ShowcasePanel = ({ slideIndex, setSlideIndex }) => {
       <div className="relative z-10 flex h-full flex-col">
         <div className="flex items-center justify-between">
           <span className="rounded-full border border-slate-200/70 bg-white/75 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-700 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-200">
-            Digital Librery Showcase
+            Digital Library Showcase
           </span>
 
           <div className="flex gap-2">
@@ -490,7 +490,7 @@ const ShowcasePanel = ({ slideIndex, setSlideIndex }) => {
 
         <div className="mt-6 flex justify-center">
           <div className="rounded-full border border-white/14 bg-white/10 px-4 py-2 text-xs font-medium text-white/78 backdrop-blur-xl">
-            Stories • Books • Notes • Shayari • Thoughts
+            Stories â€¢ Books â€¢ Notes â€¢ Shayari â€¢ Thoughts
           </div>
         </div>
       </div>
@@ -914,25 +914,25 @@ const Auth = ({ defaultMode = "login" }) => {
             <Link to="/" className="inline-flex items-center justify-center">
               <img
                 src="/branding/digital-library-logo-light.png"
-                alt="Digital Librery"
+                alt="Digital Library"
                 className="block h-16 w-auto object-contain dark:hidden sm:h-20"
                 draggable="false"
               />
               <img
                 src="/branding/digital-library-logo-dark.png"
-                alt="Digital Librery"
+                alt="Digital Library"
                 className="hidden h-16 w-auto object-contain dark:block sm:h-20"
                 draggable="false"
               />
             </Link>
 
             <p className="mt-3 text-center text-sm text-slate-500 dark:text-slate-400">
-              Read • Write • Discover
+              Read â€¢ Write â€¢ Discover
             </p>
           </div>
 
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
-            Digital Librery Access
+            Digital Library Access
           </p>
 
           <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
